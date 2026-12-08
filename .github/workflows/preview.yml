@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: pinalworkforce1-del/Resume_District
-          ref: 36499c52e77fc599fd8717aaff52c988d177c69d
+          ref: 9e23969b350dee6474255f2ea79fc7c9b9267ded
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
