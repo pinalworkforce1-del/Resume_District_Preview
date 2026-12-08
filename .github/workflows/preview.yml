@@ -1,0 +1,66 @@
+name: Build Classic Preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: pinalworkforce1-del/Resume_District
+          ref: 1cb9bd5efff1363a86aa5f42223b1588f03f5872
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Isolate preview base and storage
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('vite.config.ts')
+          p.write_text(p.read_text().replace('/Resume_District/', '/Resume_District_Preview/'))
+          p=Path('index.html')
+          s=p.read_text().replace('/Resume_District/', '/Resume_District_Preview/')
+          import re
+          s=re.sub(r'<script defer src="[^"]*offline-(?:client|progress)\.js"></script>', '', s)
+          p.write_text(s)
+          p=Path('src/ResumeDistrict.tsx')
+          s=p.read_text().replace('level-up-home-world-v1','resume-preview-world-v1').replace('level-up-resume-district-ux-v4','resume-preview-journey-v1')
+          s=s.replace('https://pinalworkforce1-del.github.io/Level_Up_Portal/','#').replace('https://pinalworkforce1-del.github.io/Level-Up-Resume-Staging/?from=resume-district','#').replace('https://pinalworkforce1-del.github.io/Level-Up-Resume-Staging/my-resumes.html','#')
+          s=s.replace('localStorage.getItem(MODE_KEY)==="alternate"','localStorage.getItem(MODE_KEY)!=="original"')
+          p.write_text(s)
+          p=Path('src/level-up-shell.ts')
+          p.write_text(p.read_text().replace('https://pinalworkforce1-del.github.io/Level_Up_Portal/','#'))
+          PY
+      - name: Build synthetic preview
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classic-preview
+          path: dist
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: dist
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
