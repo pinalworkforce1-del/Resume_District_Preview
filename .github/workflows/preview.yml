@@ -48,11 +48,9 @@ jobs:
           name: classic-preview
           path: dist
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch'
         with:
           path: dist
   deploy:
-    if: github.event_name == 'workflow_dispatch'
     needs: build
     permissions:
       pages: write
