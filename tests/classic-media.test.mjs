@@ -47,3 +47,80 @@ test('HTML compiles, contains a separate preview key and 17 lessons',()=>{
  assert.ok(!html.includes('attachVideo('));
  assert.ok(html.includes('1,275 AVAILABLE'));
 });
+
+function curriculumHarness(prior=null){
+ const storage={getItem:key=>key==='lu-resume-classic-r2-isolated-preview-v1'&&prior?JSON.stringify(prior):null,setItem:()=>{}};
+ const ctx=vm.createContext({Map,URL,AbortController,setTimeout,clearTimeout,Date,console,localStorage:storage});
+ let script=html.match(/<script>([\s\S]*)<\/script>/)[1];
+ script=script.slice(0,script.indexOf("window.addEventListener('focus'")).replace(/render\(\);\s*$/,'');
+ vm.runInContext(script,ctx);
+ return src=>vm.runInContext(src,ctx);
+}
+test('Default video on; a saved choice to turn video off persists',()=>{
+ const run=curriculumHarness();assert.equal(run('st.video'),true);
+ const previous=JSON.parse(run('JSON.stringify(st)'));previous.video=false;
+ assert.equal(curriculumHarness(previous)('st.video'),false);
+ delete previous.videoDefaultV2;
+ assert.equal(curriculumHarness(previous)('st.video'),true);
+ assert.ok(html.includes('hydrateLessonMedia(force=false,position=0,shouldPlay=true)'));
+ assert.ok(html.includes('Press Play to hear Nova'));
+});
+test('All skill scenarios must be completed; sidebar cannot skip required work',()=>{
+ const run=curriculumHarness();
+ assert.equal(run('firstRequiredIncomplete()'),4);
+ assert.equal(run('canNavigate(4)'),true);
+ assert.equal(run('canNavigate(5)'),false);
+ run("st.completed=skillScenarios.slice(0,4).map(x=>'skill-'+x[0])");
+ assert.equal(run('lessonGate(4).remaining.length'),1);
+ assert.equal(run('canNavigate(5)'),false);
+ run("st.completed.push('skill-'+skillScenarios[4][0])");
+ assert.equal(run('lessonGate(4).complete'),true);
+ assert.equal(run('canNavigate(5)'),true);
+ assert.equal(run('canNavigate(6)'),false);
+});
+test('Experience gating accepts honest no and requires saved evidence for yes',()=>{
+ const run=curriculumHarness();
+ run("st.completed=sources.map(x=>'source-'+slug(x[0]));for(const x of sources)A().experienceFit[x[0]]='not-me'");
+ assert.equal(run('lessonGate(5).complete'),true);
+ run("A().experienceFit.Sports='use';A().experienceResponses.Sports={skills:['Teamwork'],note:'Helped team practice.'}");
+ assert.equal(run('lessonGate(5).complete'),false);
+ run("st.savedSources.Sports=true");
+ assert.equal(run('lessonGate(5).complete'),true);
+ run("A().experienceResponses.Sports.note=''");
+ assert.equal(run('lessonGate(5).complete'),false);
+});
+test('Email checkpoint requires finish; anatomy requires all sections and save',()=>{
+ const run=curriculumHarness();
+ run("st.emailPicks=Object.fromEntries(emails.map((x,i)=>[i,0]))");
+ assert.equal(run('lessonGate(7).complete'),false);
+ run("st.completed.push('email')");
+ assert.equal(run('lessonGate(7).complete'),true);
+ run("st.anatomySeen=[0,1,2,3,4]");
+ assert.equal(run('lessonGate(8).complete'),false);
+ run("st.completed.push('anatomy')");
+ assert.equal(run('lessonGate(8).complete'),true);
+});
+test('Quality requires all three comparisons and answers to all eight questions',()=>{
+ const run=curriculumHarness();
+ run("st.completed=qs.map(q=>q[0]);st.comparisonSeen=[0,1,2]");
+ assert.equal(run('lessonGate(9).complete'),false);
+ assert.equal(run('lessonGate(9).questions.length'),8);
+ run("st.quizPicks=Object.fromEntries(qs.map(q=>[q[0],q[4]]))");
+ assert.equal(run('lessonGate(9).complete'),true);
+ run("st.comparisonSeen=[0,1]");
+ assert.equal(run('lessonGate(9).complete'),false);
+});
+test('Bonus and feedback remain optional, required single activities must be saved',()=>{
+ const run=curriculumHarness();
+ assert.equal(run('lessonGate(10).complete'),true);
+ assert.equal(run('lessonGate(16).complete'),true);
+ assert.equal(run('lessonGate(6).complete'),false);
+ run("st.completed.push('translator')");
+ assert.equal(run('lessonGate(6).complete'),true);
+});
+test('Keep exploring selects an unfinished item, then reaches a later remaining item',()=>{
+ const run=curriculumHarness();
+ assert.equal(run('nextRemaining([0,1,3],1)'),1);
+ assert.equal(run('nextRemaining([0,1,3],2)'),3);
+ assert.equal(run('nextRemaining([0,1],4)'),0);
+});
