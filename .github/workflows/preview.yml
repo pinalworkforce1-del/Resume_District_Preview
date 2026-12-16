@@ -43,6 +43,13 @@ jobs:
           VITE_SUPABASE_URL: ''
           VITE_SUPABASE_ANON_KEY: ''
         run: npm run build
+      - name: Check out isolated media test
+        uses: actions/checkout@v4
+        with:
+          path: preview-assets
+          persist-credentials: false
+      - name: Copy standalone media check
+        run: cp preview-assets/media-check.html dist/media-check.html
       - uses: actions/upload-artifact@v4
         with:
           name: classic-preview

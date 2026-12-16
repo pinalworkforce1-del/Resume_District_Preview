@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Level Up | Secure Media Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17283e;font:16px/1.55 system-ui,sans-serif}main{max-width:960px;margin:32px auto;padding:0 20px}header{margin-bottom:24px}header p{margin:0;color:#43566d}h1{margin:4px 0 8px;line-height:1.18;font-size:clamp(28px,5vw,42px)}h2{font-size:20px;margin:0 0 12px}.panel{background:white;border:1px solid #dbe3ed;border-radius:16px;padding:22px;margin:16px 0}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}button,a.action{appearance:none;border:0;background:#164e63;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:wait}a.action{background:#e6eef4;color:#17435c}ul{list-style:none;padding:0;margin:16px 0 0}li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #e4eaf0}li:last-child{border:0}.tag{display:inline-block;min-width:79px;text-align:center;border-radius:12px;padding:2px 8px;font-size:13px;font-weight:700;background:#e9edf2;color:#43566d}.pass{background:#d9f3e3;color:#176239}.fail{background:#fce5e2;color:#a42424}.wait{background:#fff2ce;color:#765500}.media{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start}video,img{display:block;width:100%;border-radius:10px;background:#101b2c}img{background:#e9edf2}small{color:#526378}#message{margin:12px 0 0;font-weight:600}button:focus-visible,a:focus-visible{outline:3px solid #0891b2;outline-offset:3px}@media(max-width:650px){.media{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header><p><strong>LEVEL UP</strong> · Resume District Classic</p><h1>Secure media playback check</h1><p>Lesson 1 — What is a résumé?</p></header>
+<section class="panel">
+<h2>Connection test</h2><p>This checks the private Cloudflare media connection using your existing Level Up sign-in. It does not change your progress, points, or résumé.</p>
+<div class="row"><button id="run">Run media check</button><a class="action" href="https://pinalworkforce1-del.github.io/Level_Up_Portal/" target="_blank" rel="noopener noreferrer">Open Level Up</a></div>
+<p id="message" role="status" aria-live="polite">Ready to test.</p>
+<ul aria-label="Test results">
+<li><span class="tag" id="session">Ready</span><div><strong>Level Up session</strong><br><small id="session-note"></small></div></li><li><span class="tag" id="links">Ready</span><div><strong>Secure media links</strong><br><small id="links-note"></small></div></li><li><span class="tag" id="range">Ready</span><div><strong>Video streaming and seeking</strong><br><small id="range-note"></small></div></li><li><span class="tag" id="captions">Ready</span><div><strong>Caption file</strong><br><small id="captions-note"></small></div></li><li><span class="tag" id="image">Ready</span><div><strong>Lesson illustration</strong><br><small id="image-note"></small></div></li><li><span class="tag" id="video">Ready</span><div><strong>Video player</strong><br><small id="video-note"></small></div></li><li><span class="tag" id="track">Ready</span><div><strong>Captions in player</strong><br><small id="track-note"></small></div></li>
+</ul></section>
+<section class="panel media" aria-label="Lesson media"><div><h2>Nova's lesson video</h2><video id="player" controls playsinline crossorigin="anonymous" preload="metadata" aria-label="Nova's lesson video"></video><p><small>After loading, play the lesson, seek forward, and turn captions on or off using the CC control.</small></p></div><div><h2>Supporting illustration</h2><img id="illustration" alt="Résumé district introduction illustration" hidden crossorigin="anonymous"></div></section>
+</main>
+<script>
+"use strict";
+const BASE="https://dnijrzotfyvmmnmueknk.supabase.co";
+const PUBLIC_KEY="sb_publishable_qSEo4iczJBozMaSIvTKisw_BsJy-iPc";
+const AUTH_KEY="sb-dnijrzotfyvmmnmueknk-auth-token";
+const steps=["session","links","range","captions","image","video","track"];
+const $=id=>document.getElementById(id);
+const report=(id,state,note="")=>{const el=$(id);el.className="tag "+state;el.textContent={pass:"Passed",fail:"Check",wait:"Testing",ready:"Ready"}[state];$(id+"-note").textContent=note;};
+function session(){try{const cached=JSON.parse(localStorage.getItem(AUTH_KEY)||"null");return cached?.currentSession||cached?.session||cached;}catch{return null;}}
+function signedUrl(raw){const u=new URL(raw);if(u.protocol!=="https:"||!(/^[a-f0-9]{32}(?:\.(?:eu|us|fedramp))?\.r2\.cloudflarestorage\.com$/).test(u.hostname)||u.username||u.password||u.port||!u.pathname.startsWith("/levelup-media/classic/resume-district/")||!u.searchParams.has("X-Amz-Signature"))throw new Error("invalid_media_link");return u.href;}
+const player=$("player"), img=$("illustration"), btn=$("run");
+const say=msg=>$("message").textContent=msg;
+const publicErrors=new Set(["authentication_required","authentication_unavailable","media_unavailable","unknown_lesson","origin_not_allowed"]);
+function reset(){player.pause();player.removeAttribute("src");player.querySelectorAll("track").forEach(t=>t.remove());player.load();img.hidden=true;img.removeAttribute("src");steps.forEach(s=>report(s,"ready"));}
+function eventResult(el,good,bad,ms=20000){return new Promise(resolve=>{let t;const done=ok=>{clearTimeout(t);el.removeEventListener(good,success);el.removeEventListener(bad,fail);resolve(ok);};const success=()=>done(true),fail=()=>done(false);el.addEventListener(good,success,{once:true});el.addEventListener(bad,fail,{once:true});t=setTimeout(fail,ms);});}
+const fetchMedia=(url,extra={})=>fetch(url,{mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(20000),...extra});
+async function run(){
+ btn.disabled=true;reset();say("Checking your existing Level Up session…");
+ let token=session()?.access_token;
+ if(typeof token!=="string"||!token){report("session","fail","No sign-in found on this browser origin. Open Level Up, sign in, then return and run again.");say("Sign in to Level Up first.");btn.disabled=false;return;}
+ report("session","wait");report("links","wait");
+ let result;
+ try{
+   const res=await fetch(BASE+"/functions/v1/levelup-media-links",{method:"POST",headers:{"Authorization":"Bearer "+token,"apikey":PUBLIC_KEY,"Content-Type":"application/json"},body:JSON.stringify({lessonId:"RD_01"}),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(20000)});
+   token=null;
+   const data=await res.json().catch(()=>({}));
+   if(!res.ok){
+     const authFail=res.status===401||res.status===403;
+     report("session",authFail?"fail":res.status===502?"pass":"ready",authFail?"Session rejected. Refresh your Level Up sign-in and retry.":res.status===502?"Authenticated request accepted.":"Session could not be fully verified.");
+     report("links","fail","HTTP "+res.status+(publicErrors.has(data.error)?" — "+data.error:""));
+     say(authFail?"Open Level Up, sign in again, and retry.":"The media service returned an error. Send the test results for troubleshooting.");
+     return;
+   }
+   if(data.lessonId!=="RD_01"||data.expiresIn!==900)throw new Error("unexpected_response");
+   result={video:signedUrl(data.videoUrl),captions:signedUrl(data.captionsUrl),image:signedUrl(data.imageUrl)};
+   report("session","pass","Authenticated by Supabase.");
+   report("links","pass","15-minute read-only links issued.");
+ }catch{report("links","fail","Connection or response validation failed.");say("Media service connection failed.");return;}
+ finally{token=null;if(!result)btn.disabled=false;}
+ say("Checking streaming, captions, illustration, and player…");
+ for(const s of ["range","captions","image","video","track"])report(s,"wait");
+ const range=(async()=>{try{const r=await fetchMedia(result.video,{headers:{Range:"bytes=0-1"}});const valid=r.status===206&&/^bytes 0-1\/\d+$/.test(r.headers.get("Content-Range")||"");if(r.body)await r.body.cancel();report("range",valid?"pass":"fail",valid?"Partial response HTTP 206; seek support confirmed.":"Expected HTTP 206 and readable Content-Range; received "+r.status+".");return valid;}catch{report("range","fail","Range request failed. Check R2 permissions and CORS.");return false;}})();
+ const captions=(async()=>{try{const r=await fetchMedia(result.captions);const content=r.headers.get("Content-Type")||"";const body=await r.text();const valid=r.ok&&/^\uFEFF?WEBVTT(?:\s|$)/.test(body)&&/text\/vtt/i.test(content);report("captions",valid?"pass":"fail",valid?"WebVTT file and content type verified.":"Expected WebVTT and text/vtt; HTTP "+r.status+".");return valid;}catch{report("captions","fail","Caption request failed. Check R2 CORS.");return false;}})();
+ const image=(async()=>{const p=eventResult(img,"load","error");img.hidden=false;img.src=result.image;const ok=await p;report("image",ok?"pass":"fail",ok?"Illustration loaded.":"Illustration failed to load.");return ok;})();
+ const video=(async()=>{const p=eventResult(player,"loadedmetadata","error");player.src=result.video;const ok=await p;report("video",ok?"pass":"fail",ok?"Video metadata loaded — "+Math.round(player.duration)+" seconds.":"Video could not load metadata.");return ok;})();
+ const track=(async()=>{const t=document.createElement("track");t.kind="captions";t.srclang="en";t.label="English";t.default=true;const p=eventResult(t,"load","error");t.src=result.captions;player.appendChild(t);t.track.mode="showing";const ok=await p;report("track",ok?"pass":"fail",ok?"English captions loaded in player.":"Caption track did not load.");return ok;})();
+ const checks=await Promise.all([range,captions,image,video,track]);
+ say(checks.every(Boolean)?"All automated checks passed. Play Nova’s video, seek, and verify the CC control.":"Some checks need attention. Send a screenshot of the results.");
+ btn.disabled=false;
+}
+btn.addEventListener("click",()=>run().catch(()=>{say("The test was interrupted. Try again.");btn.disabled=false;}));
+</script>
+</body>
+</html>
