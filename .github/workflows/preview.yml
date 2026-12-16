@@ -34,7 +34,7 @@ jobs:
           s=p.read_text().replace('level-up-home-world-v1','resume-preview-world-v1').replace('level-up-resume-district-ux-v4','resume-preview-journey-v1')
           s=s.replace('https://pinalworkforce1-del.github.io/Level_Up_Portal/','#').replace('https://pinalworkforce1-del.github.io/Level-Up-Resume-Staging/?from=resume-district','#').replace('https://pinalworkforce1-del.github.io/Level-Up-Resume-Staging/my-resumes.html','#')
           s=s.replace('localStorage.getItem(MODE_KEY)==="alternate"','localStorage.getItem(MODE_KEY)!=="original"')
-          s=s.replace('const [j,setJ]=useState<Journey>(EMPTY);','const [j,setJ]=useState<Journey>(()=>{try{return {...EMPTY,...JSON.parse(localStorage.getItem("resume-preview-integrated-v1")||"{}")}}catch{return EMPTY}});\\n  useEffect(()=>{try{localStorage.setItem("resume-preview-integrated-v1",JSON.stringify(j))}catch{}},[j]);')
+          s=s.replace('const [j,setJ]=useState<Journey>(EMPTY);','const [j,setJ]=useState<Journey>(()=>{try{return {...EMPTY,...JSON.parse(localStorage.getItem("resume-preview-integrated-v1")||"{}")}}catch{return EMPTY}});\n  useEffect(()=>{try{localStorage.setItem("resume-preview-integrated-v1",JSON.stringify(j))}catch{}},[j]);')
           p.write_text(s)
           p=Path('src/level-up-shell.ts')
           p.write_text(p.read_text().replace('https://pinalworkforce1-del.github.io/Level_Up_Portal/','#'))
