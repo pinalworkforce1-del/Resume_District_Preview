@@ -48,8 +48,12 @@ jobs:
         with:
           path: preview-assets
           persist-credentials: false
-      - name: Copy standalone media check
-        run: cp preview-assets/media-check.html dist/media-check.html
+      - name: Test secure Classic media integration
+        run: node --test preview-assets/tests/classic-media.test.mjs
+      - name: Copy standalone media previews
+        run: |
+          cp preview-assets/media-check.html dist/media-check.html
+          cp preview-assets/classic.html dist/classic.html
       - uses: actions/upload-artifact@v4
         with:
           name: classic-preview
