@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: pinalworkforce1-del/Resume_District
-          ref: 9e23969b350dee6474255f2ea79fc7c9b9267ded
+          ref: a4a7de455a37bf7240f86d1a593520e48e8727d0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -34,10 +34,13 @@ jobs:
           s=p.read_text().replace('level-up-home-world-v1','resume-preview-world-v1').replace('level-up-resume-district-ux-v4','resume-preview-journey-v1')
           s=s.replace('https://pinalworkforce1-del.github.io/Level_Up_Portal/','#').replace('https://pinalworkforce1-del.github.io/Level-Up-Resume-Staging/?from=resume-district','#').replace('https://pinalworkforce1-del.github.io/Level-Up-Resume-Staging/my-resumes.html','#')
           s=s.replace('localStorage.getItem(MODE_KEY)==="alternate"','localStorage.getItem(MODE_KEY)!=="original"')
+          s=s.replace('const [j,setJ]=useState<Journey>(EMPTY);','const [j,setJ]=useState<Journey>(()=>{try{return {...EMPTY,...JSON.parse(localStorage.getItem("resume-preview-integrated-v1")||"{}")}}catch{return EMPTY}});\\n  useEffect(()=>{try{localStorage.setItem("resume-preview-integrated-v1",JSON.stringify(j))}catch{}},[j]);')
           p.write_text(s)
           p=Path('src/level-up-shell.ts')
           p.write_text(p.read_text().replace('https://pinalworkforce1-del.github.io/Level_Up_Portal/','#'))
           PY
+      - name: Validate canonical progress bridge
+        run: node --experimental-strip-types --test scripts/test-classic-progress.mjs
       - name: Build synthetic preview
         env:
           VITE_SUPABASE_URL: ''
