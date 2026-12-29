@@ -57,34 +57,6 @@ jobs:
         run: |
           cp preview-assets/media-check.html dist/media-check.html
           cp preview-assets/classic.html dist/classic.html
-      - name: Check out authenticated immersive test
-        uses: actions/checkout@v4
-        with:
-          repository: pinalworkforce1-del/Resume_District
-          ref: d162c79d1886c9a695af45d7539be9c3aef5aebd
-          path: immersive-auth-test
-          persist-credentials: false
-      - name: Build authenticated immersive test in a separate path
-        working-directory: immersive-auth-test
-        env:
-          VITE_SUPABASE_URL: 'https://dnijrzotfyvmmnmueknk.supabase.co'
-          VITE_SUPABASE_ANON_KEY: 'sb_publishable_qSEo4iczJBozMaSIvTKisw_BsJy-iPc'
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          prefix='/Resume_District_Preview/signed-in/'
-          p=Path('vite.config.ts')
-          p.write_text(p.read_text().replace('/Resume_District/',prefix))
-          p=Path('index.html')
-          html=p.read_text().replace('/Resume_District/',prefix)
-          html=re.sub(r'<script defer src="[^"]*offline-(?:client|progress)\\.js"></script>','',html)
-          p.write_text(html)
-          PY
-          npm ci
-          npm run build
-          mkdir -p ../dist/signed-in
-          cp -a dist/. ../dist/signed-in/
       - uses: actions/upload-artifact@v4
         with:
           name: classic-preview
