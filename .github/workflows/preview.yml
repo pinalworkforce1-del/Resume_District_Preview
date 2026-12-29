@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: pinalworkforce1-del/Resume_District
-          ref: 8619a0ba44ca614f447744f1d0f56997715960bf
+          ref: d162c79d1886c9a695af45d7539be9c3aef5aebd
           path: immersive-auth-test
           persist-credentials: false
       - name: Build authenticated immersive test in a separate path
